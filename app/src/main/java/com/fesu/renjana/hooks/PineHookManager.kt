@@ -184,7 +184,10 @@ object PineHookManager {
 
             try {
                 // ── Register package state ──
-                val appDataPath = "$dataPath/$packageName"
+                val appDataPath = File(dataPath).let { base ->
+                    if (base.name == packageName) base.absolutePath
+                    else File(base, packageName).absolutePath
+                }
                 java.io.File(appDataPath).apply {
                     listOf("files", "databases", "shared_prefs", "cache", "code_cache", "dex_opt")
                         .forEach { java.io.File(this, it).mkdirs() }
