@@ -500,6 +500,26 @@ object PineHookManager {
             safeHook(getInstalledPackages, CoreHooks.createGetInstalledPackagesHook(),
                 "ApplicationPackageManager.getInstalledPackages")
 
+            safeHook(
+                appPmClass.getDeclaredMethod(
+                    "setComponentEnabledSetting",
+                    android.content.ComponentName::class.java,
+                    Int::class.javaPrimitiveType,
+                    Int::class.javaPrimitiveType
+                ),
+                CoreHooks.createSetComponentEnabledSettingHook(),
+                "ApplicationPackageManager.setComponentEnabledSetting"
+            )
+            safeHook(
+                appPmClass.getDeclaredMethod(
+                    "getComponentEnabledSetting",
+                    android.content.ComponentName::class.java
+                ),
+                CoreHooks.createGetComponentEnabledSettingHook(),
+                "ApplicationPackageManager.getComponentEnabledSetting"
+            )
+
+
             // ── getApplicationInfo / getApplicationInfoAsUser / getPackagesForUid ──
             // Found via method ENUMERATION (some overloads are hidden API whose
             // by-name lookup is blocked on Android 15). The uid spoof makes GMS

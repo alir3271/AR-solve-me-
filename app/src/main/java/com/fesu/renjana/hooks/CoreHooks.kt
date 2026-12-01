@@ -2,6 +2,7 @@ package com.fesu.renjana.hooks
 
 import android.app.Activity
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -49,6 +50,8 @@ object CoreHooks {
      * Populated when instances are launched.
      */
     val packageDataPaths = ConcurrentHashMap<String, String>()
+    private val virtualComponentStates = ConcurrentHashMap<String, Int>()
+
 
     /**
      * Maps package names to their GoogleAccount for sign-in spoofing.
@@ -413,6 +416,35 @@ object CoreHooks {
      * Hook ApplicationPackageManager.getInstalledPackages() to filter out
      * hook frameworks and the container app from the results.
      */
+
+    fun createSetComponentEnabledSettingHook(): XC_MethodHook {
+        return object : XC_MethodHook() {
+            override fun beforeHookedMethod(param: MethodHookParam) {
+                val component = param.args.getOrNull(0) as? ComponentName ?: return
+                if (!packageDataPaths.containsKey(component.packageName)) return
+
+                val state = param.args.getOrNull(1) as? Int ?: return
+                val key = "${component.packageName}/${component.className}"
+                virtualComponentStates[key] = state
+                param.result = null
+                RenjanaLog.d(TAG, "Saved virtual component state: $key = $state")
+            }
+        }
+    }
+
+    fun createGetComponentEnabledSettingHook(): XC_MethodHook {
+        return object : XC_MethodHook() {
+            override fun afterHookedMethod(param: MethodHookParam) {
+                val component = param.args.getOrNull(0) as? ComponentName ?: return
+                if (!packageDataPaths.containsKey(component.packageName)) return
+
+                val key = "${component.packageName}/${component.className}"
+                param.result = virtualComponentStates[key]
+                    ?: PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+            }
+        }
+    }
+
     fun createGetInstalledPackagesHook(): XC_MethodHook {
         return object : XC_MethodHook() {
             override fun afterHookedMethod(param: MethodHookParam) {
